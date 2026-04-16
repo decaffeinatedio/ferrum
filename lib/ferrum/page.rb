@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "forwardable"
+require "json"
 require "pathname"
+require "securerandom"
 require "ferrum/mouse"
 require "ferrum/keyboard"
 require "ferrum/headers"
@@ -13,6 +15,7 @@ require "ferrum/page/frames"
 require "ferrum/page/screencast"
 require "ferrum/page/screenshot"
 require "ferrum/page/animation"
+require "ferrum/page/runtime_binding"
 require "ferrum/page/tracing"
 require "ferrum/page/stream"
 
@@ -32,6 +35,7 @@ module Ferrum
     include Screencast
     include Screenshot
     include Frames
+    include RuntimeBinding
     include Stream
 
     attr_accessor :referrer
@@ -81,6 +85,8 @@ module Ferrum
       @frames = Concurrent::Map.new
       @main_frame = Frame.new(nil, self)
       @event = Utils::Event.new.tap(&:set)
+      @pending_frame_urls = Concurrent::Map.new
+      @runtime_binding_name = "__ferrum_rt_#{SecureRandom.hex(6)}"
       self.proxy = proxy
 
       @mouse = Mouse.new(self)
@@ -458,11 +464,13 @@ module Ferrum
 
     def prepare_page
       command("Page.enable")
-      command("Runtime.enable")
+      command("Runtime.enable") unless skip_runtime_enable?
       command("DOM.enable")
       command("CSS.enable")
       command("Log.enable")
       command("Network.enable")
+
+      bootstrap_runtime_binding if skip_runtime_enable?
 
       if use_authorized_proxy?
         network.authorize(user: @proxy_user,
@@ -493,6 +501,12 @@ module Ferrum
     end
 
     def inject_extensions
+      # When skip_runtime_enable is active, rely solely on
+      # Page.addScriptToEvaluateOnNewDocument (installed above); the
+      # Runtime.evaluate fallback needs a resolved execution_id that isn't
+      # available yet at prepare_page time.
+      return if skip_runtime_enable?
+
       @options.extensions.each do |extension|
         # https://github.com/GoogleChrome/puppeteer/issues/1443
         # https://github.com/ChromeDevTools/devtools-protocol/issues/77

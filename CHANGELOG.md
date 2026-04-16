@@ -1,6 +1,7 @@
 ## [Unreleased](https://github.com/rubycdp/ferrum/compare/v0.17.2...main) ##
 
 ### Added
+- Added `skip_runtime_enable` option to `Ferrum::Browser.new`. When `true`, Ferrum skips the page session's `Runtime.enable` call and resolves execution contexts via `Runtime.addBinding` + `Page.*` events instead. `Runtime.*` events (e.g. `Runtime.consoleAPICalled`, `Runtime.exceptionThrown`) will not fire in this mode. Default `false`; existing behavior unchanged.
 
 ### Changed
 

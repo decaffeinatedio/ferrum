@@ -43,6 +43,7 @@ RSpec.configure do |config|
     options = { base_url: base_url }
     options.merge!(headless: false) if ENV["HEADLESS"] == "false"
     options.merge!(slowmo: ENV["SLOWMO"].to_f) if ENV["SLOWMO"].to_f > 0
+    options.merge!(skip_runtime_enable: true) if ENV["FERRUM_SKIP_RUNTIME_ENABLE"] == "1"
 
     if ENV["CI"]
       ferrum_logger = StringIO.new

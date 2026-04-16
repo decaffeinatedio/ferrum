@@ -133,6 +133,17 @@ module Ferrum
     # @option options [Hash] :env
     #   Environment variables you'd like to pass through to the process.
     #
+    # @option options [Boolean] :skip_runtime_enable (false)
+    #   Skip the page session's `Runtime.enable` call. Execution contexts
+    #   are resolved via `Runtime.addBinding` + `Page.*` events instead.
+    #   Tradeoff: events under the `Runtime.*` domain (e.g.
+    #   `Runtime.consoleAPICalled`, `Runtime.exceptionThrown`) are not
+    #   dispatched by Chrome without `Runtime.enable`, so subscriptions via
+    #   `page.on("Runtime.…")` will not fire. Iframes populated purely via
+    #   `document.open`/`document.write` (no src navigation) may not have
+    #   their execution context resolved. Default `false` preserves
+    #   existing behavior exactly.
+    #
     def initialize(options = nil)
       @options = Options.new(options)
       @client = @process = @contexts = nil

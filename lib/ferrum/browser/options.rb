@@ -15,7 +15,7 @@ module Ferrum
                   :js_errors, :base_url, :slowmo, :pending_connection_errors,
                   :url, :ws_url, :env, :process_timeout, :browser_name, :browser_path,
                   :save_path, :proxy, :port, :host, :headless, :incognito, :dockerize, :browser_options,
-                  :ignore_default_browser_options, :xvfb, :flatten
+                  :ignore_default_browser_options, :xvfb, :flatten, :skip_runtime_enable
       attr_accessor :timeout, :default_user_agent
 
       def initialize(options = nil)
@@ -41,6 +41,7 @@ module Ferrum
         @browser_path = @options[:browser_path]
         @ws_max_receive_size = @options[:ws_max_receive_size]
         @ignore_default_browser_options = @options[:ignore_default_browser_options]
+        @skip_runtime_enable = @options.fetch(:skip_runtime_enable, false)
 
         @proxy = validate_proxy(@options[:proxy])
         @logger = parse_logger(@options[:logger])

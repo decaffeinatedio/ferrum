@@ -199,6 +199,10 @@ describe Ferrum::Page do
 
   describe "#on" do
     it "subscribes to an event" do
+      if ENV["FERRUM_SKIP_RUNTIME_ENABLE"] == "1"
+        skip "Runtime.* events do not fire when skip_runtime_enable is active"
+      end
+
       message = nil
 
       page.on("Runtime.consoleAPICalled") do |params|
@@ -213,6 +217,10 @@ describe Ferrum::Page do
 
   describe "#off" do
     it "unsubscribes a specific event handler" do
+      if ENV["FERRUM_SKIP_RUNTIME_ENABLE"] == "1"
+        skip "Runtime.* events do not fire when skip_runtime_enable is active"
+      end
+
       message_a = nil
       message_b = nil
 

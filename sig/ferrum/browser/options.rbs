@@ -65,6 +65,8 @@ module Ferrum
 
       attr_reader xvfb: bool?
 
+      attr_reader skip_runtime_enable: bool
+
       @options: Hash[Symbol, untyped]
       @port: String
       @host: String
@@ -92,6 +94,7 @@ module Ferrum
       @browser_options: Hash[String, (String | bool | nil)]
       @extensions: ::Array[String]?
       @default_user_agent: String?
+      @skip_runtime_enable: bool
 
       def initialize: (?Hash[Symbol, untyped]? options) -> void
 
