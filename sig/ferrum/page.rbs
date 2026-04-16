@@ -8,7 +8,7 @@ module Ferrum
     include Screenshot
     include Screencast
     include Frames
-    include Stealth
+    include RuntimeBinding
     include Stream
 
     attr_accessor referrer: String?

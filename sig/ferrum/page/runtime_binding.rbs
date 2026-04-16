@@ -1,15 +1,9 @@
 module Ferrum
   class Page
-    module Stealth
-      PERMISSIONS_SHIM: String
-
-      def self.scripts_for: (untyped options) -> ::Array[String]
-
+    module RuntimeBinding
       private
 
-      def cdp_leak_protection?: () -> bool
-
-      def inject_stealth_shims: () -> void
+      def skip_runtime_enable?: () -> bool
 
       def bootstrap_runtime_binding: () -> void
 

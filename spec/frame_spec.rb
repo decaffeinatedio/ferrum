@@ -84,8 +84,8 @@ describe Ferrum::Frame do
     end
 
     it "doesn't hang if built by JS" do
-      if ENV["FERRUM_FORCE_CDP_PROTECTION"] == "1"
-        skip "cdp_leak_protection :binding cannot resolve execution contexts for " \
+      if ENV["FERRUM_SKIP_RUNTIME_ENABLE"] == "1"
+        skip "skip_runtime_enable cannot resolve execution contexts for " \
              "iframes populated via document.open/write"
       end
       page.go_to
@@ -113,8 +113,8 @@ describe Ferrum::Frame do
     end
 
     it "doesn't hang if the frame is filled by JS" do
-      if ENV["FERRUM_FORCE_CDP_PROTECTION"] == "1"
-        skip "cdp_leak_protection :binding cannot resolve execution contexts for " \
+      if ENV["FERRUM_SKIP_RUNTIME_ENABLE"] == "1"
+        skip "skip_runtime_enable cannot resolve execution contexts for " \
              "iframes populated via document.open/write"
       end
       page.go_to

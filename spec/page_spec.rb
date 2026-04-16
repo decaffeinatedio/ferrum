@@ -199,8 +199,8 @@ describe Ferrum::Page do
 
   describe "#on" do
     it "subscribes to an event" do
-      if ENV["FERRUM_FORCE_CDP_PROTECTION"] == "1"
-        skip "Runtime.* events do not fire when cdp_leak_protection :binding is active"
+      if ENV["FERRUM_SKIP_RUNTIME_ENABLE"] == "1"
+        skip "Runtime.* events do not fire when skip_runtime_enable is active"
       end
 
       message = nil
@@ -217,8 +217,8 @@ describe Ferrum::Page do
 
   describe "#off" do
     it "unsubscribes a specific event handler" do
-      if ENV["FERRUM_FORCE_CDP_PROTECTION"] == "1"
-        skip "Runtime.* events do not fire when cdp_leak_protection :binding is active"
+      if ENV["FERRUM_SKIP_RUNTIME_ENABLE"] == "1"
+        skip "Runtime.* events do not fire when skip_runtime_enable is active"
       end
 
       message_a = nil

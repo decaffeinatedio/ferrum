@@ -2,79 +2,23 @@
 
 module Ferrum
   class Page
-    # Page-level shims that plug detection-vector tells Ferrum's flag defaults
-    # and modern Chrome headless=new do not already neutralize, plus the
-    # Runtime.addBinding machinery that replaces Runtime.enable under
-    # cdp_leak_protection.
+    # Execution-context tracking via `Runtime.addBinding` instead of
+    # `Runtime.enable`. Used when `skip_runtime_enable` is set on the browser.
     #
-    # Shim scripts are injected via Page.addScriptToEvaluateOnNewDocument when
-    # the user opts in to cdp_leak_protection. Each shim is an IIFE that guards
-    # itself against double-apply.
-    #
-    # Intentionally NOT included:
-    # * `navigator.webdriver` — already neutralized by
-    #   `--disable-blink-features=AutomationControlled`.
-    # * `window.chrome`, `navigator.plugins`, `navigator.languages` — populated
-    #   by Chrome `headless=new`.
-    # * WebGL vendor/renderer (`UNMASKED_VENDOR_WEBGL` / `UNMASKED_RENDERER_WEBGL`)
-    #   — a plain `getParameter` patch is trivially detected via
-    #   `getParameter.toString()`, leaves `gl.VENDOR` / `gl.RENDERER`
-    #   disagreeing with the unmasked values, and forces a single default that
-    #   rarely matches the UA/platform. Tools like creepjs and browserscan.net
-    #   flag the mismatch, so we leave WebGL alone; override it in your own
-    #   script if you need a specific fingerprint.
-    module Stealth
-      # Fixes the bot.sannysoft signature where
-      # `navigator.permissions.query({name:"notifications"}).state` returns
-      # `"prompt"` while `Notification.permission` returns a different value
-      # (historically `"denied"`; in current Chrome `headless=new` it's
-      # `"default"`). The mismatch is the tell — the specific strings have
-      # shifted over time. We force `state` to track `Notification.permission`
-      # so the two always agree.
-      PERMISSIONS_SHIM = <<~JS
-        (function () {
-          if (!navigator || !navigator.permissions || !navigator.permissions.query) return;
-          var original = navigator.permissions.query.bind(navigator.permissions);
-          navigator.permissions.query = function (descriptor) {
-            if (descriptor && descriptor.name === "notifications") {
-              return Promise.resolve({
-                state: (typeof Notification !== "undefined") ? Notification.permission : "denied",
-                onchange: null
-              });
-            }
-            return original(descriptor);
-          };
-        })();
-      JS
-
-      def self.scripts_for(_options)
-        [PERMISSIONS_SHIM]
-      end
-
+    # `Runtime.addBinding` + `Runtime.bindingCalled` are dispatched by V8 even
+    # when Runtime is disabled (V8RuntimeAgentImpl::bindingCalled checks
+    # m_activeBindings, not m_enabled). The binding must be re-added on every
+    # `Page.frameNavigated` because V8RuntimeAgentImpl::addBindings() early-
+    # returns when Runtime is disabled, so new contexts don't inherit it.
+    module RuntimeBinding
       private
 
-      def cdp_leak_protection?
-        @options.cdp_leak_protection == :binding
-      end
-
-      def inject_stealth_shims
-        Stealth.scripts_for(@options).each do |source|
-          command("Page.addScriptToEvaluateOnNewDocument", source: source)
-        end
+      def skip_runtime_enable?
+        @options.skip_runtime_enable == true
       end
 
       # Discover the main frame and install a Runtime.addBinding-based
-      # execution-context probe. Runs only when cdp_leak_protection is active.
-      #
-      # Without Runtime.enable we never receive executionContextCreated events.
-      # Instead we rely on Runtime.addBinding + Runtime.bindingCalled, which V8
-      # still dispatches unconditionally (V8RuntimeAgentImpl::bindingCalled only
-      # checks m_activeBindings, not m_enabled).
-      #
-      # Key subtlety: new contexts created by navigation don't inherit our
-      # binding (V8RuntimeAgentImpl::addBindings() early-returns when Runtime is
-      # disabled). We re-install on every frameNavigated, and the bootstrap
-      # script retries until the binding is present.
+      # execution-context probe. Runs only when skip_runtime_enable is active.
       def bootstrap_runtime_binding
         discover_main_frame
         subscribe_runtime_binding_called

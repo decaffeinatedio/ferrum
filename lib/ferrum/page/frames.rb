@@ -74,10 +74,9 @@ module Ferrum
 
         subscribe_request_will_be_sent
 
-        # Under cdp_leak_protection we avoid Runtime.enable, which means
-        # these events never fire. Execution-context ids are populated via
-        # the Runtime.addBinding bootstrap instead (see Page#bootstrap_runtime_binding).
-        return if cdp_leak_protection?
+        # Without Runtime.enable these events never fire; execution-context
+        # ids are populated by Page#bootstrap_runtime_binding instead.
+        return if skip_runtime_enable?
 
         subscribe_execution_context_created
         subscribe_execution_context_destroyed
@@ -122,7 +121,7 @@ module Ferrum
             frame.state = :navigated
             frame.name = name
 
-            if cdp_leak_protection?
+            if skip_runtime_enable?
               # New document → new execution context. Clear the cached id so
               # the next Runtime.bindingCalled repopulates it. Record the URL
               # so the binding-call pairing can match by location.href instead

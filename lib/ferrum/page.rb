@@ -15,7 +15,7 @@ require "ferrum/page/frames"
 require "ferrum/page/screencast"
 require "ferrum/page/screenshot"
 require "ferrum/page/animation"
-require "ferrum/page/stealth"
+require "ferrum/page/runtime_binding"
 require "ferrum/page/tracing"
 require "ferrum/page/stream"
 
@@ -35,7 +35,7 @@ module Ferrum
     include Screencast
     include Screenshot
     include Frames
-    include Stealth
+    include RuntimeBinding
     include Stream
 
     attr_accessor :referrer
@@ -464,16 +464,13 @@ module Ferrum
 
     def prepare_page
       command("Page.enable")
-      command("Runtime.enable") unless cdp_leak_protection?
+      command("Runtime.enable") unless skip_runtime_enable?
       command("DOM.enable")
       command("CSS.enable")
       command("Log.enable")
       command("Network.enable")
 
-      if cdp_leak_protection?
-        bootstrap_runtime_binding
-        inject_stealth_shims
-      end
+      bootstrap_runtime_binding if skip_runtime_enable?
 
       if use_authorized_proxy?
         network.authorize(user: @proxy_user,
@@ -504,10 +501,11 @@ module Ferrum
     end
 
     def inject_extensions
-      # In cdp_leak_protection mode we rely solely on
-      # Page.addScriptToEvaluateOnNewDocument (installed above) and skip the
-      # Runtime.evaluate fallback that would require a resolved execution_id.
-      return if cdp_leak_protection?
+      # When skip_runtime_enable is active, rely solely on
+      # Page.addScriptToEvaluateOnNewDocument (installed above); the
+      # Runtime.evaluate fallback needs a resolved execution_id that isn't
+      # available yet at prepare_page time.
+      return if skip_runtime_enable?
 
       @options.extensions.each do |extension|
         # https://github.com/GoogleChrome/puppeteer/issues/1443
