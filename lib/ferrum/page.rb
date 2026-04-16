@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "forwardable"
+require "json"
 require "pathname"
+require "securerandom"
 require "ferrum/mouse"
 require "ferrum/keyboard"
 require "ferrum/headers"
@@ -13,6 +15,7 @@ require "ferrum/page/frames"
 require "ferrum/page/screencast"
 require "ferrum/page/screenshot"
 require "ferrum/page/animation"
+require "ferrum/page/stealth"
 require "ferrum/page/tracing"
 require "ferrum/page/stream"
 
@@ -32,6 +35,7 @@ module Ferrum
     include Screencast
     include Screenshot
     include Frames
+    include Stealth
     include Stream
 
     attr_accessor :referrer
@@ -81,6 +85,8 @@ module Ferrum
       @frames = Concurrent::Map.new
       @main_frame = Frame.new(nil, self)
       @event = Utils::Event.new.tap(&:set)
+      @pending_frame_urls = Concurrent::Map.new
+      @runtime_binding_name = "__ferrum_rt_#{SecureRandom.hex(6)}"
       self.proxy = proxy
 
       @mouse = Mouse.new(self)
@@ -458,11 +464,16 @@ module Ferrum
 
     def prepare_page
       command("Page.enable")
-      command("Runtime.enable")
+      command("Runtime.enable") unless cdp_leak_protection?
       command("DOM.enable")
       command("CSS.enable")
       command("Log.enable")
       command("Network.enable")
+
+      if cdp_leak_protection?
+        bootstrap_runtime_binding
+        inject_stealth_shims
+      end
 
       if use_authorized_proxy?
         network.authorize(user: @proxy_user,
@@ -493,6 +504,11 @@ module Ferrum
     end
 
     def inject_extensions
+      # In cdp_leak_protection mode we rely solely on
+      # Page.addScriptToEvaluateOnNewDocument (installed above) and skip the
+      # Runtime.evaluate fallback that would require a resolved execution_id.
+      return if cdp_leak_protection?
+
       @options.extensions.each do |extension|
         # https://github.com/GoogleChrome/puppeteer/issues/1443
         # https://github.com/ChromeDevTools/devtools-protocol/issues/77

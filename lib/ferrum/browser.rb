@@ -133,6 +133,28 @@ module Ferrum
     # @option options [Hash] :env
     #   Environment variables you'd like to pass through to the process.
     #
+    # @option options [false, :binding] :cdp_leak_protection (false)
+    #   Opt-in protection against common CDP-based bot detection (e.g.
+    #   the "Runtime.enable leak"). When set to `:binding`, Ferrum skips the
+    #   global `Runtime.enable` call and uses `Runtime.addBinding` +
+    #   `Page.*` frame events to track execution contexts on demand. Also
+    #   auto-installs a Permissions/Notification shim that fixes the classic
+    #   bot.sannysoft mismatch (permissions query returns "prompt" while
+    #   `Notification.permission` returns "denied"). Default `false`
+    #   preserves existing behavior exactly. Known limitations of `:binding`:
+    #   events under the `Runtime.*` domain (e.g. `Runtime.consoleAPICalled`,
+    #   `Runtime.exceptionThrown`) are NOT dispatched by Chrome without
+    #   `Runtime.enable`, so user-level subscriptions via
+    #   `page.on("Runtime.…")` will not fire while protection is active.
+    #   Iframes populated purely via `document.open`/`document.write` (no src
+    #   navigation) may not have their execution context resolved. WebGL
+    #   vendor/renderer, TLS/JA3, and HTTP-level fingerprints are OUT of
+    #   scope — a naive `getParameter` patch is trivially detected via
+    #   `getParameter.toString()` and creates more inconsistencies than it
+    #   hides, so Ferrum leaves WebGL alone; override it in your own
+    #   `Page.addScriptToEvaluateOnNewDocument` script if you need a specific
+    #   GPU fingerprint. See https://rebrowser.net/blog for background.
+    #
     def initialize(options = nil)
       @options = Options.new(options)
       @client = @process = @contexts = nil

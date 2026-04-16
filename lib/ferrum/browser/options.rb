@@ -15,7 +15,7 @@ module Ferrum
                   :js_errors, :base_url, :slowmo, :pending_connection_errors,
                   :url, :ws_url, :env, :process_timeout, :browser_name, :browser_path,
                   :save_path, :proxy, :port, :host, :headless, :incognito, :dockerize, :browser_options,
-                  :ignore_default_browser_options, :xvfb, :flatten
+                  :ignore_default_browser_options, :xvfb, :flatten, :cdp_leak_protection
       attr_accessor :timeout, :default_user_agent
 
       def initialize(options = nil)
@@ -41,6 +41,7 @@ module Ferrum
         @browser_path = @options[:browser_path]
         @ws_max_receive_size = @options[:ws_max_receive_size]
         @ignore_default_browser_options = @options[:ignore_default_browser_options]
+        @cdp_leak_protection = validate_cdp_leak_protection(@options[:cdp_leak_protection])
 
         @proxy = validate_proxy(@options[:proxy])
         @logger = parse_logger(@options[:logger])
@@ -60,6 +61,16 @@ module Ferrum
         @extensions ||= Array(@options[:extensions]).map do |extension|
           (extension.is_a?(Hash) && extension[:source]) || File.read(extension)
         end
+      end
+
+      CDP_LEAK_PROTECTION_MODES = [false, :binding].freeze
+
+      def validate_cdp_leak_protection(value)
+        return false if value.nil? || value == false
+        return value if CDP_LEAK_PROTECTION_MODES.include?(value)
+
+        raise ArgumentError,
+              "cdp_leak_protection must be one of #{CDP_LEAK_PROTECTION_MODES.inspect}, got #{value.inspect}"
       end
 
       def validate_proxy(options)

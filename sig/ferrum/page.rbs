@@ -8,6 +8,7 @@ module Ferrum
     include Screenshot
     include Screencast
     include Frames
+    include Stealth
     include Stream
 
     attr_accessor referrer: String?
@@ -30,6 +31,8 @@ module Ferrum
     @frames: ::Concurrent::Map[String, Frame]
     @main_frame: Frame
     @event: Utils::Event
+    @pending_frame_urls: ::Concurrent::Map[String, String]
+    @runtime_binding_name: String
     @mouse: Mouse
     @keyboard: Keyboard
     @headers: Headers

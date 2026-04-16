@@ -1,0 +1,35 @@
+module Ferrum
+  class Page
+    module Stealth
+      PERMISSIONS_SHIM: String
+
+      def self.scripts_for: (untyped options) -> ::Array[String]
+
+      private
+
+      def cdp_leak_protection?: () -> bool
+
+      def inject_stealth_shims: () -> void
+
+      def bootstrap_runtime_binding: () -> void
+
+      def discover_main_frame: () -> void
+
+      def subscribe_runtime_binding_called: () -> untyped
+
+      def subscribe_rebind_on_frame_navigated: () -> untyped
+
+      def kick_initial_binding: () -> untyped
+
+      def binding_bootstrap_script: () -> String
+
+      def initial_kick_script: () -> String
+
+      def assign_execution_id: (Hash[String, untyped] payload, untyped execution_id) -> void
+
+      def record_pending_frame_url: (String frame_id, String url) -> String
+
+      def consume_pending_frame_url: (String href) -> String?
+    end
+  end
+end

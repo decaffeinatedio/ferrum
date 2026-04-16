@@ -1,6 +1,7 @@
 ## [Unreleased](https://github.com/rubycdp/ferrum/compare/v0.17.2...main) ##
 
 ### Added
+- Opt-in CDP-leak protection. Pass `cdp_leak_protection: :binding` to `Ferrum::Browser.new` to skip the global `Runtime.enable` call, tracking execution contexts via `Runtime.addBinding` + `Page.*` events instead. Also auto-installs a Permissions/Notification shim that fixes the classic `bot.sannysoft` mismatch. Defaults remain unchanged. WebGL vendor/renderer is intentionally not shimmed — see docs for rationale.
 
 ### Changed
 

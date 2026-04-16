@@ -65,6 +65,10 @@ module Ferrum
 
       attr_reader xvfb: bool?
 
+      attr_reader cdp_leak_protection: (false | :binding)
+
+      CDP_LEAK_PROTECTION_MODES: ::Array[(false | :binding)]
+
       @options: Hash[Symbol, untyped]
       @port: String
       @host: String
@@ -92,8 +96,11 @@ module Ferrum
       @browser_options: Hash[String, (String | bool | nil)]
       @extensions: ::Array[String]?
       @default_user_agent: String?
+      @cdp_leak_protection: (false | :binding)
 
       def initialize: (?Hash[Symbol, untyped]? options) -> void
+
+      def validate_cdp_leak_protection: (untyped value) -> (false | :binding)
 
       def base_url=: (String value) -> ::Addressable::URI
 

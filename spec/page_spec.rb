@@ -199,6 +199,10 @@ describe Ferrum::Page do
 
   describe "#on" do
     it "subscribes to an event" do
+      if ENV["FERRUM_FORCE_CDP_PROTECTION"] == "1"
+        skip "Runtime.* events do not fire when cdp_leak_protection :binding is active"
+      end
+
       message = nil
 
       page.on("Runtime.consoleAPICalled") do |params|
@@ -213,6 +217,10 @@ describe Ferrum::Page do
 
   describe "#off" do
     it "unsubscribes a specific event handler" do
+      if ENV["FERRUM_FORCE_CDP_PROTECTION"] == "1"
+        skip "Runtime.* events do not fire when cdp_leak_protection :binding is active"
+      end
+
       message_a = nil
       message_b = nil
 
